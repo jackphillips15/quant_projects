@@ -1,0 +1,4 @@
+pandas
+numpy
+matplotlib
+# ibapi: install from Interactive Brokers' TWS API download, not PyPI (see README)

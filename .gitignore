@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Data and logs written by the scripts
+vol_metrics.csv
+vol_surface_raw.csv
+*.csv.bak
+
+# Backups and OS/editor files
+*.bak
+.DS_Store
+.vscode/
+.idea/
