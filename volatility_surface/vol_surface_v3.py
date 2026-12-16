@@ -73,8 +73,8 @@ class LiveSurfaceApp(EClient, EWrapper):
         i = next(i for i, a in enumerate(args) if isinstance(a, str))
         errorCode, errorString = args[i - 1], args[i]
         # 2104/2106/2158 = "data farm OK" notices, 2188 = harmless historical-data notice,
-        # 10167 = "not subscribed, using delayed data" (expected without a live subscription)
-        if errorCode not in [2104, 2106, 2158, 2188, 10167]:
+        # 10167 / 10091 = "not subscribed, using delayed data" (expected without a live subscription)
+        if errorCode not in [2104, 2106, 2158, 2188, 10091, 10167]:
             print(reqId, errorCode, errorString)
 
     def historicalData(self, reqId, bar):
@@ -219,8 +219,10 @@ def start_app(symbol=SYMBOL):
     api_thread.start()
     time.sleep(1)
 
-    # Use live data if you have the subscription, otherwise fall back to delayed
-    app.reqMarketDataType(3)
+    # 4 = "delayed-frozen": live data if you have the subscription, otherwise delayed;
+    # once the market closes, the last values instead of nothing. (Plain delayed, 3,
+    # stops sending option IVs late in the evening.)
+    app.reqMarketDataType(4)
 
     underlying = Contract()
     underlying.symbol = symbol
@@ -249,9 +251,12 @@ def start_app(symbol=SYMBOL):
     app.rv = realized_vol(closes)
     print(f"{symbol} spot: {spot}   {RV_WINDOW}-day realized vol: {app.rv:.1%}")
 
+    # The chain comes from IB's servers, not TWS, and can take several seconds
+    # (especially overnight), so allow up to 30s
+    print(f"Loading {symbol} option chain...")
     app.reqSecDefOptParams(2, symbol, "", "STK", app.underlying_conId)
-    if not app.chain_resolved.wait(timeout=5):
-        raise RuntimeError(f"Could not load the option chain for {symbol}.")
+    if not app.chain_resolved.wait(timeout=30):
+        raise RuntimeError(f"Could not load the option chain for {symbol} (no reply from IB within 30s).")
 
     # Expiries: the nearest available to each target DTE. 0-day expiries are skipped
     # because their IVs blow up near the close and swamp the rest of the surface.
